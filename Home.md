@@ -144,3 +144,93 @@ Reference:
 # mkswap /dev/sdaX
 ```
 
+## Setting up fresh Raspberry Pi
+
+### Download Raspbian OS
+You need to download the latest version of Raspbian OS from the Raspberry Pi official site [https://www.raspberrypi.org/downloads/raspbian/]. The latest version is the Raspbian Buster.
+
+### Download BalenaEtcher
+It is required to flash the OS in a microSD card using different system and a third-party tools. The easiest way to do it is using balenaEtcher application - it is a cross platform tool and it can flash an OS in a microSD within minutes. It can be downloaded from the balena official site - https://www.balena.io/etcher/
+
+### Flash the MicroSD
+You need to insert the memory card in a card reader slot and attach it to the working computer. Now, launch balenaEtcher application; and flash in the following three steps:
+
+* Select the downloaded "Image" file from your download folder
+* Select "flash drive" from the options
+* Click Flash and wait for the success notification.
+
+### Adding configuration files
+Once flashing is finished, you need to add two files to boot partition to make the raspberry pi operational for acess.
+* Enabling SSH access
+To enable ssh, simply add a file named SSH in the boot directory. Note that, the file should not have any extension.
+ Now, you can login the machine using ssh by using softwares like Putty(Windows). Of course, you need to connect LAN cable to put the raspberry Pi on the network.
+ 
+ Default host, user and password are as follows:
+ ```
+hostname: raspberrypi.local
+username: pi
+password: raspberry
+```
+You can now do configuration changes using ```raspi-config``` command.
+
+* Enabling Wi-Fi access
+To enable WiFi, you have to create another file that holds network information. So, create a file - /etc/wpa_supplicant.conf and add the following lines:
+
+```
+country=IN
+ctrl_interface=DIR=/var/run/wpa_supplicant GROUP=netdev
+update_config=1
+
+network={
+ssid="Your SSID 1"
+psk="Your Password"
+key_mgmt=WPA-PSK
+}
+
+network={
+ssid="Your SSID 2"
+psk="Your Password"
+key_mgmt=WPA-PSK
+}
+```
+Here, there is only one WiFi network. But, you can add as many as you wish. You have to edit SSID and password for each network.
+
+Further, configure network interfaces in /etc/network/interfaces
+```
+auto lo
+iface lo inet loopback
+
+alow-hotplug wlan0
+auto wlan0
+iface wlan0 inet dhcp
+wpa-conf /etc/wpa_supplicant/wpa_supplicant.conf
+
+auto eth0
+iface eth0 inet dhcp
+```
+Now, reconfigure Wifi card
+```
+# sudo wpa_cli -i wlan0 reconfigure
+# sudo ifdown wlan0
+# sudo ifup wlan0
+```
+If required, restart networking service
+```
+# sudo systemctl restart networking
+```
+#### Diagnostics
+To scan and check WiFi networks, you can use
+```
+# sudo iwlist wlan0 scan
+```
+check the SSID fields in the result.
+
+Sometimes, Wifi drivers are absent for the given manufacturer. You can check the device manufacturer names using ``` lsusb``` command.
+Now, you have to search the Internet for the corresponding driver. 
+
+Now, after inserting the microSD in the Raspberry Pi and powering on the device, you can ssh via WiFi. There is no need of any Ethernet cable.
+
+
+### Password reset
+If you don't know the password of the pi user since it was pre-owned or you have forgotten the password, you have to intercept the boot process (the splash screen says to press the SHIFT key), append “init=/bin/bash” to the “kernel” line, and then issue a “mount -o rw,remount /” followed by a password reset for the pi and root users.
+
